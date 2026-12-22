@@ -11,6 +11,7 @@ interpretation live in its own report.
 | P104-100 8GB x4 | **PCIe Gen1 x1** (~250 MB/s) | 2026-10-01~02 | [docs/p104-100-x4-gen1x1.md](docs/p104-100-x4-gen1x1.md) | [results/](results/) |
 | V100-SXM2 16GB x4 | **NVLink** (DGX-1, 25.78 GB/s per link, 1~2 links per pair) | 2026-10-19 | [docs/v100-sxm2-16gb-x4-nvlink.md](docs/v100-sxm2-16gb-x4-nvlink.md) | [results/](results/) |
 | GTX 1080 Ti 11GB x4 | **PCIe Gen3, mixed x4/x8** (one x4, three x8) | 2026-11-12 | [docs/gtx1080ti-x4.md](docs/gtx1080ti-x4.md) | [results/](results/) |
+| P102-100 10GB x4 | PCIe Gen1 x4 (~0.8 GB/s), card-locked | 2026-12-17 | [docs/p102-100-x4.md](docs/p102-100-x4.md) | [results/](results/) |
 
 **Both platforms were measured with the same binary**
 (`CMAKE_CUDA_ARCHITECTURES=61;70`). Everything except the GPUs was reused, so the
@@ -30,13 +31,19 @@ separate (`70`) and the whole system — power delivery, cooling, host — chang
 [Notes and Caveats 12)](#notes-and-caveats). Four GPUs of a shared eight-GPU system
 were used [Notes and Caveats 13)](#notes-and-caveats).
 
+**The P102-100 run is a different card on the same kind of link as the first P104 run.** The
+P102-100 is the P104-100's bigger sibling — 320-bit bus and 10GB against 256-bit and 8GB — and it
+locks its own link to Gen1 x4 the same way. Host, driver and llama.cpp commit differ from the 2026-09
+P104 run, so this is not a clean card-only swap
+[Notes and Caveats 16)](#notes-and-caveats).
+
 **The GTX 1080 Ti run swaps the cards on the Gen1 x1 host** — same host, driver and binary
 (`61`) as the Gen1 x1 run, and the same model file. The cards link at Gen3, x8 in three
 slots and x4 in one, so devices were chosen under the asymmetric-device clause of METHOD
 v1.5 and two layer-split cells failed the warm-spread check
 [Notes and Caveats 15)](#notes-and-caveats).
 
-**On all five runs the fastest token generation came from `tensor parallelism +
+**On all six runs the fastest token generation came from `tensor parallelism +
 MTP off`** — including PCIe Gen1 x1, the slowest PCIe link there is. Conventional
 advice is to use layer split with MTP on a slow interconnect; depending on the
 conditions, that is not always right. The evidence is below.
@@ -920,6 +927,16 @@ differ as well. A user fan-curve daemon kept thermal throttling at about 0%, unl
 P104 runs on the default curve.
 
 ---
+
+**16)** **The P102-100 run.** (a) **Not a clean card-only swap** — the host (X99P-SLI /
+E5-2690 v4), driver (580.196.07), CUDA (12.8) and llama.cpp commit (`465e49b9c`) all differ
+from the 2026-09 P104-100 Gen1 x4 run, so the gap between the two mixes card and software.
+(b) **Baseline** — `tg_1` is derived, not measured: the 13.1GB model does not fit on one
+10GB card, so the mean of the three layer-split MTP-off cells (11.60 t/s) stands in, under
+the same premise V100 confirmed to within 1%. (c) **Link** — Gen1 x4 is the card's own lock,
+not a board limit; the root ports are Gen3 x8. A separate unlock exists but was **not applied**
+for this run. (d) **Throttling** — power cap, not heat, is the limiter here, and it falls as
+cards are added (two cards 37~53% of samples, four cards 0~5%). The 180W limit is stock.
 
 ## References
 

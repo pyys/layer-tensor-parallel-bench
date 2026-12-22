@@ -4,7 +4,7 @@
 
 llama.cpp's [multi-GPU guide](https://github.com/ggml-org/llama.cpp/blob/master/docs/multi-gpu.md)
 describes what each split mode is for but publishes **no measured numbers.** This repository
-measures them with **one frozen methodology** on three kinds of GPU, four cards each. The main
+measures them with **one frozen methodology** on four kinds of GPU, four cards each. The main
 axes of comparison are the GPU and the PCIe bandwidth; some runs also compare NVLink.
 
 The workload follows the author's real usage — one cold prefill of ~23k tokens, then warm
